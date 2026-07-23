@@ -36,6 +36,7 @@ from .schemas import (
     SubscriptionCreate,
     SubscriptionID,
     SubscriptionUpdate,
+    SubscriptionUpdateResponse,
 )
 from .service import (
     AlreadyCanceledSubscription,
@@ -358,7 +359,7 @@ async def create(
 @router.patch(
     "/{id}",
     summary="Update Subscription",
-    response_model=SubscriptionSchema,
+    response_model=SubscriptionUpdateResponse,
     responses={
         200: {"description": "Subscription updated."},
         402: {
@@ -383,7 +384,7 @@ async def update(
     subscription_update: SubscriptionUpdate,
     auth_subject: auth.SubscriptionsWrite,
     session: AsyncSession = Depends(get_db_session),
-) -> Subscription:
+) -> SubscriptionUpdateResponse:
     """Update a subscription."""
     subscription = await subscription_service.get(
         session, auth_subject, id, for_update=True
@@ -407,9 +408,11 @@ async def update(
     async with SubscriptionUpdateContext(
         session, subscription, subscription_service
     ) as ctx:
-        return await subscription_service.update(
+        subscription = await subscription_service.update(
             session, ctx, subscription, update=subscription_update
         )
+
+    return SubscriptionUpdateResponse.from_subscription(subscription, ctx.created_order)
 
 
 @router.delete(

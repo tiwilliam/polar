@@ -295,6 +295,7 @@ class SubscriptionUpdateContext:
         self._billing_effect: Literal["invoice", "cycle"] | None = None
         self._event_metadata: SubscriptionUpdatedMetadataFields = {}
         self._has_changes = True
+        self.created_order: Order | None = None
 
     async def __aenter__(self) -> "SubscriptionUpdateContext":
         return self
@@ -313,8 +314,10 @@ class SubscriptionUpdateContext:
             case "cycle":
                 await self.service.cycle(self.session, self, self.subscription)
             case "invoice":
-                await self.service._create_subscription_update_order(
-                    self.session, self.subscription
+                self.created_order = (
+                    await self.service._create_subscription_update_order(
+                        self.session, self.subscription
+                    )
                 )
 
         if self._event_metadata:

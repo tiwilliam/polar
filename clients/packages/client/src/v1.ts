@@ -33572,6 +33572,198 @@ export interface components {
       /** Subscription Id */
       subscription_id: string
     }
+    /** SubscriptionUpdateResponse */
+    SubscriptionUpdateResponse: {
+      /**
+       * Created At
+       * Format: date-time
+       * @description Creation timestamp of the object.
+       */
+      created_at: string
+      /**
+       * Modified At
+       * @description Last modification timestamp of the object.
+       */
+      modified_at: string | null
+      /**
+       * Id
+       * Format: uuid4
+       * @description The ID of the object.
+       */
+      id: string
+      /**
+       * Amount
+       * @description The amount of the subscription.
+       * @example 10000
+       */
+      amount: number
+      /**
+       * Currency
+       * @description The currency of the subscription.
+       * @example usd
+       */
+      currency: string
+      /**
+       * @description The interval at which the subscription recurs.
+       * @example month
+       */
+      recurring_interval: components['schemas']['RecurringInterval']
+      /**
+       * Recurring Interval Count
+       * @description Number of interval units of the subscription. If this is set to 1 the charge will happen every interval (e.g. every month), if set to 2 it will be every other month, and so on.
+       */
+      recurring_interval_count: number
+      /**
+       * @description The status of the subscription.
+       * @example active
+       */
+      status: components['schemas']['SubscriptionStatus']
+      /**
+       * Current Period Start
+       * Format: date-time
+       * @description The start timestamp of the current billing period.
+       */
+      current_period_start: string
+      /**
+       * Current Period End
+       * Format: date-time
+       * @description The end timestamp of the current billing period.
+       */
+      current_period_end: string
+      /**
+       * Current Meter Period Start
+       * @description The start timestamp of the current meter period, if the product has a meter cycle set. Metered credits are granted and overage is settled on this cadence.
+       */
+      current_meter_period_start: string | null
+      /**
+       * Current Meter Period End
+       * @description The end timestamp of the current meter period, if the product has a meter cycle set. This is when credits next renew.
+       */
+      current_meter_period_end: string | null
+      /**
+       * Trial Start
+       * @description The start timestamp of the trial period, if any.
+       */
+      trial_start: string | null
+      /**
+       * Trial End
+       * @description The end timestamp of the trial period, if any.
+       */
+      trial_end: string | null
+      /**
+       * Cancel At Period End
+       * @description Whether the subscription will be canceled at the end of the current period.
+       */
+      cancel_at_period_end: boolean
+      /**
+       * Canceled At
+       * @description The timestamp when the subscription was canceled. The subscription might still be active if `cancel_at_period_end` is `true`.
+       */
+      canceled_at: string | null
+      /**
+       * Started At
+       * @description The timestamp when the subscription started.
+       */
+      started_at: string | null
+      /**
+       * Ends At
+       * @description The timestamp when the subscription will end.
+       */
+      ends_at: string | null
+      /**
+       * Ended At
+       * @description The timestamp when the subscription ended.
+       */
+      ended_at: string | null
+      /**
+       * Past Due At
+       * @description The timestamp when the subscription entered `past_due` status.
+       */
+      past_due_at?: string | null
+      /**
+       * Pause At Period End
+       * @description Whether the subscription will be paused at the end of the current period.
+       */
+      pause_at_period_end: boolean
+      /**
+       * Paused At
+       * @description The timestamp when the subscription was paused.
+       */
+      paused_at: string | null
+      /**
+       * Resumes At
+       * @description The timestamp when a paused subscription is scheduled to automatically resume, if set.
+       */
+      resumes_at: string | null
+      /**
+       * Customer Id
+       * Format: uuid4
+       * @description The ID of the subscribed customer.
+       */
+      customer_id: string
+      /**
+       * Product Id
+       * Format: uuid4
+       * @description The ID of the subscribed product.
+       */
+      product_id: string
+      /**
+       * Discount Id
+       * @description The ID of the applied discount, if any.
+       */
+      discount_id: string | null
+      /** Checkout Id */
+      checkout_id: string | null
+      /**
+       * Seats
+       * @description The number of seats for seat-based subscriptions. None for non-seat subscriptions.
+       */
+      seats?: number | null
+      customer_cancellation_reason:
+        | components['schemas']['CustomerCancellationReason']
+        | null
+      /** Customer Cancellation Comment */
+      customer_cancellation_comment: string | null
+      metadata: components['schemas']['MetadataOutputType']
+      /**
+       * Custom Field Data
+       * @description Key-value object storing custom field values.
+       */
+      custom_field_data?: {
+        [key: string]: string | number | boolean | null
+      }
+      customer: components['schemas']['SubscriptionCustomer']
+      product: components['schemas']['Product']
+      /** Discount */
+      discount:
+        | (
+            | components['schemas']['DiscountFixedOnceForeverDurationBase']
+            | components['schemas']['DiscountFixedRepeatDurationBase']
+            | components['schemas']['DiscountPercentageOnceForeverDurationBase']
+            | components['schemas']['DiscountPercentageRepeatDurationBase']
+          )
+        | null
+      /**
+       * Prices
+       * @description List of enabled prices for the subscription.
+       */
+      prices: (
+        | components['schemas']['LegacyRecurringProductPrice']
+        | components['schemas']['ProductPrice']
+      )[]
+      /**
+       * Meters
+       * @description List of meters associated with the subscription.
+       */
+      meters: components['schemas']['SubscriptionMeter'][]
+      /** @description Pending subscription update that will be applied at the beginning of the next period. If `null`, there is no pending update. */
+      pending_update: components['schemas']['PendingSubscriptionUpdate'] | null
+      /**
+       * Order Id
+       * @description ID of the order created when the update was billed immediately. `null` if the update did not charge the customer right away.
+       */
+      order_id?: string | null
+    }
     /** SubscriptionUpdateSeats */
     SubscriptionUpdateSeats: {
       /**
@@ -39852,7 +40044,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Subscription']
+          'application/json': components['schemas']['SubscriptionUpdateResponse']
         }
       }
       /** @description Payment required to apply the subscription update. */

@@ -1,6 +1,6 @@
 import inspect
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 from fastapi import Path
 from pydantic import (
@@ -31,6 +31,8 @@ from polar.kit.schemas import (
     TimestampedSchema,
 )
 from polar.meter.schemas import Meter
+from polar.models import Order
+from polar.models import Subscription as SubscriptionModel
 from polar.models.subscription import CustomerCancellationReason, SubscriptionStatus
 from polar.product.schemas import Product, ProductPrice
 
@@ -269,6 +271,25 @@ class Subscription(CustomFieldDataOutputMixin, MetadataOutputMixin, Subscription
             "If `null`, there is no pending update."
         )
     )
+
+
+class SubscriptionUpdateResponse(Subscription):
+    order_id: UUID4 | None = Field(
+        default=None,
+        description=(
+            "ID of the order created when the update was billed immediately. "
+            "`null` if the update did not charge the customer right away."
+        ),
+    )
+
+    @classmethod
+    def from_subscription(
+        cls, subscription: SubscriptionModel, order: Order | None
+    ) -> Self:
+        response = cls.model_validate(subscription)
+        if order is not None:
+            response.order_id = order.id
+        return response
 
 
 class SubscriptionCreateBase(MetadataInputMixin, Schema):

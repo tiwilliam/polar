@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from polar.auth.scope import Scope
 from polar.enums import SubscriptionRecurringInterval
@@ -11,6 +12,7 @@ from polar.kit.utils import utc_now
 from polar.kit.visibility import Visibility
 from polar.models import (
     Customer,
+    Order,
     Organization,
     Product,
     Subscription,
@@ -515,6 +517,72 @@ class TestSubscriptionProductUpdate:
         assert response.status_code == 200
         updated_subscription = response.json()
         assert updated_subscription["product"]["id"] == str(product_second.id)
+
+
+@pytest.mark.asyncio
+class TestSubscriptionUpdateOrderId:
+    @pytest.mark.auth
+    async def test_invoice_proration_returns_order_id(
+        self,
+        client: AsyncClient,
+        session: AsyncSession,
+        save_fixture: SaveFixture,
+        customer: Customer,
+        organization: Organization,
+        user_organization: UserOrganization,
+        product: Product,
+    ) -> None:
+        subscription = await create_active_subscription(
+            save_fixture,
+            product=product,
+            customer=customer,
+        )
+        new_product = await create_product(
+            save_fixture,
+            organization=organization,
+            recurring_interval=SubscriptionRecurringInterval.month,
+        )
+
+        response = await client.patch(
+            f"/v1/subscriptions/{subscription.id}",
+            json=dict(product_id=str(new_product.id), proration_behavior="invoice"),
+        )
+
+        assert response.status_code == 200
+        result = await session.execute(
+            select(Order).where(Order.subscription_id == subscription.id)
+        )
+        order = result.scalar_one()
+        assert response.json()["order_id"] == str(order.id)
+
+    @pytest.mark.auth
+    async def test_deferred_proration_returns_no_order_id(
+        self,
+        client: AsyncClient,
+        save_fixture: SaveFixture,
+        customer: Customer,
+        organization: Organization,
+        user_organization: UserOrganization,
+        product: Product,
+    ) -> None:
+        subscription = await create_active_subscription(
+            save_fixture,
+            product=product,
+            customer=customer,
+        )
+        new_product = await create_product(
+            save_fixture,
+            organization=organization,
+            recurring_interval=SubscriptionRecurringInterval.month,
+        )
+
+        response = await client.patch(
+            f"/v1/subscriptions/{subscription.id}",
+            json=dict(product_id=str(new_product.id), proration_behavior="prorate"),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["order_id"] is None
 
 
 @pytest.mark.asyncio
